@@ -21,11 +21,7 @@
 
 等待交互时气泡暂停，缓慢的波浪继续荡漾。所有动画都用 CSS 实现。启用 `prefers-reduced-motion: reduce` 时，动画会关闭，静态状态线索仍然保留：姿态、眼睛、光晕颜色与文字。
 
-界面文案和 `aria-label` 提供俄语、英语和简体中文；其他 DSH 语言回退到英语。各语言 README 中的 GIF 演示均采用对应语言；下方静态截图使用俄语界面。
-
-![会话空闲时打盹的鲸鱼和“打盹中”文字](assets/screenshots/idle.png)
-
-![DSH 浅色主题下的“鲸鱼脉动”](assets/screenshots/light-theme.png)
+界面文案和 `aria-label` 提供俄语、英语和简体中文；其他 DSH 语言回退到英语。各语言 README 中的 GIF 演示均采用对应语言。
 
 ## 安装
 

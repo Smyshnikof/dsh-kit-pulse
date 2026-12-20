@@ -61,6 +61,7 @@ for (const [doc, gifFile] of Object.entries(demos)) {
   assert.equal(gif.readUInt16LE(8), 396, 'demo height')
   assert.ok(gif.length > 1000000, `${gifFile} should contain the animated demo`)
   assert.ok(read(doc).includes(gifFile), `${doc} should embed its localized demo`)
+  assert.ok(!read(doc).includes('assets/screenshots/'), `${doc} should not embed legacy static screenshots`)
 }
 
 // Load the browser bundle the same way the DSH module loader does, with a tiny React stand-in.

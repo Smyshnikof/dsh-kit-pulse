@@ -21,11 +21,7 @@ Priority, highest first:
 
 While the whale waits, the bubbles pause and the slow waves keep drifting. All motion is CSS-only. With `prefers-reduced-motion: reduce`, animations are disabled and the static cues remain: pose, eye, glow colour and caption.
 
-Interface copy and `aria-label` are localized for Russian, English and Simplified Chinese; other DSH locales fall back to English. The README GIFs match the language of their README; the still screenshots below show the Russian interface.
-
-![The whale dozing while the session is idle](assets/screenshots/idle.png)
-
-![Kit Pulse in the light theme](assets/screenshots/light-theme.png)
+Interface copy and `aria-label` are localized for Russian, English and Simplified Chinese; other DSH locales fall back to English. Each README embeds the animated demo in its own language.
 
 ## Install
 
