@@ -1,0 +1,61 @@
+{
+  "name": "dsh-kit-pulse",
+  "version": "1.0.0",
+  "description": "A living whale below the DSH composer shows the current session state",
+  "license": "MIT",
+  "author": "Egor Smyshnikov (https://github.com/Smyshnikof)",
+  "homepage": "https://github.com/Smyshnikof/dsh-kit-pulse#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Smyshnikof/dsh-kit-pulse.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Smyshnikof/dsh-kit-pulse/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "composer",
+    "status",
+    "ui",
+    "whale"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "node test/smoke.cjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.ru.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "screenshots.json",
+    "assets"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-session-status"
+      ]
+    }
+  }
+}
