@@ -10,7 +10,7 @@ const pkg = JSON.parse(read('package.json'))
 
 // Package, bundle and client manifest.
 assert.equal(pkg.name, 'dsh-kit-pulse')
-assert.equal(pkg.version, '1.1.0')
+assert.equal(pkg.version, '1.1.1')
 assert.equal(pkg.license, 'MIT')
 assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
 assert.equal(pkg.dsh.client.platform, 'web')
@@ -230,6 +230,9 @@ for (const locale of ['ru', 'en', 'zh']) {
     assert.equal(detach.length, 1, 'dock capsule has its detach button')
     assert.equal(detach[0].props['aria-label'], dictionaries[locale]['dock.detach'])
     assert.equal(detach[0].props.title, dictionaries[locale]['dock.detach'])
+    const dockPin = findAll(detach[0], n => n.type === 'svg')[0]
+    assert.ok(dockPin, 'dock action has a pin icon')
+    assert.equal(dockPin.props['data-kp-icon'], 'pin-off', 'dock action uses the crossed-out pin glyph')
     assert.equal(findAll(tree, n => n.props.className === 'kp-bubble').length, 8)
   }
 }
@@ -249,14 +252,20 @@ assert.notEqual(runningBubble.props.style.animationDuration, idleBubble.props.st
 const css = findAll(render('ru', statuses[0][1]), n => n.type === 'style')[0].children[0]
 assert.match(css, /height: 52px/)
 assert.match(css, /flex: 0 1 360px/)
-assert.match(css, /@container kit-pulse \(max-width: 350px\)/)
+assert.match(css, /@container kit-pulse \(max-width: 332px\)/)
 assert.match(css, /prefers-reduced-motion: reduce/)
 assert.match(css, /container-type: inline-size/)
 assert.match(css, /@media \(max-width: 720px\)/)
+assert.match(css, /@media \(hover: none\)/)
+assert.match(css, /\.kp-clip\s*\{/)
 assert.match(css, /\.kp-float\s*\{/)
 assert.match(css, /@keyframes kp-float-in/)
 assert.match(css, /\.kp-detach\s*\{/)
 assert.match(css, /\.kp-pet-return\s*\{/)
+assert.match(css, /\.kp-detach\s*\{[^}]*opacity:\s*0;[^}]*pointer-events:\s*none;/)
+assert.match(css, /\.kp-root:hover \.kp-detach,\s*\.kp-root:focus-within \.kp-detach\s*\{[^}]*opacity:\s*1;[^}]*pointer-events:\s*auto;/)
+assert.match(css, /\.kp-pet-return\s*\{[^}]*opacity:\s*0;[^}]*pointer-events:\s*none;/)
+assert.match(css, /\.kp-float:hover \.kp-pet-return,\s*\.kp-float:focus-within \.kp-pet-return\s*\{[^}]*opacity:\s*1;[^}]*pointer-events:\s*auto;/)
 for (const forbidden of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'sendBeacon', '@deepseek-ai/']) {
   const body = source.slice(source.indexOf('factory(require)'))
   assert.ok(!body.includes(forbidden), `client must not use ${forbidden}`)
@@ -305,6 +314,9 @@ assert.equal(findAll(pet, n => n.props.className === 'kp-pet-caption' && n.child
 const returnButton = findAll(pet, n => n.type === 'button' && n.props.className === 'kp-pet-return')
 assert.equal(returnButton.length, 1)
 assert.equal(returnButton[0].props['aria-label'], dictionaries.ru['dock.return'])
+const returnPin = findAll(returnButton[0], n => n.type === 'svg')[0]
+assert.ok(returnPin, 'return action has a pin icon')
+assert.equal(returnPin.props['data-kp-icon'], 'pin', 'return action uses the upright pin glyph')
 assert.ok(flat(pet).includes(dictionaries.ru['float.drag']) || pet.props.title === dictionaries.ru['float.drag'])
 
 floating.setPosition(120, 130)

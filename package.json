@@ -1,6 +1,6 @@
 {
   "name": "dsh-kit-pulse",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A living whale below the DSH composer shows the current session state and can float anywhere in the window",
   "license": "MIT",
   "author": "Egor Smyshnikov (https://github.com/Smyshnikof)",

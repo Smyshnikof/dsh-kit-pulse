@@ -25,7 +25,9 @@ Interface copy and `aria-label` are localized for Russian, English and Simplifie
 
 ## Floating whale
 
-Press the small pop-out button at the right end of the dock capsule to detach it. The whale moves into DSH's frame-wide overlay (`shell.overlay`) as a compact floating pet: drag it anywhere inside the DSH window, and use the round arrow button at its top-right to return it to the dock. While floating it follows the current main session and its state.
+Hover the dock capsule (or focus it from the keyboard) and a small round button appears at its right end. It shows a crossed-out pin with the tooltip **Detach the whale**; press it to detach. The whale moves into DSH's frame-wide overlay (`shell.overlay`) as a compact floating pet. Drag it anywhere inside the DSH window. Hover the floating whale and a round pin button appears above its top-right corner; its tooltip is **Return the whale to the dock** and pressing it puts the whale back in the composer dock. While floating it follows the current main session and its state.
+
+Both buttons are hidden until you hover the whale or capsule (or focus the button with the keyboard); on touch screens without hover they stay visible. The complementary pin-off / pin glyphs replace the ambiguous arrow icon from the first draft.
 
 The detached flag and last position are saved only in this browser's `localStorage` (`kit-pulse.floating.v1`); nothing leaves the machine. The position is clamped to the viewport when the window is resized. On very narrow capsules the detach button hides together with the caption. This is an in-window pet: it does not open a separate always-on-top window outside DSH.
 
