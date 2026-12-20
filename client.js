@@ -17,6 +17,10 @@ window.__ModuleLoader__.load({
         'aria.running': 'Кит-пульс: Ныряет — агент работает',
         'aria.waiting': 'Кит-пульс: Ждёт вашего „да“ — нужно ваше действие',
         'aria.failed': 'Кит-пульс: Сбой — смотреть журнал',
+        'dock.detach': 'Открепить кита',
+        'dock.return': 'Вернуть кита в док',
+        'float.group': 'Плавающий «Кит-пульс»',
+        'float.drag': 'Перетащите кита в любое место окна',
       }),
       en: Object.freeze({
         'dock.label': 'Kit Pulse',
@@ -29,6 +33,10 @@ window.__ModuleLoader__.load({
         'aria.running': 'Kit Pulse: Diving — agent is working',
         'aria.waiting': 'Kit Pulse: Waiting for your “yes” — your action is needed',
         'aria.failed': 'Kit Pulse: Failure — check the log',
+        'dock.detach': 'Detach the whale',
+        'dock.return': 'Return the whale to the dock',
+        'float.group': 'Floating Kit Pulse',
+        'float.drag': 'Drag the whale anywhere in the window',
       }),
       zh: Object.freeze({
         'dock.label': '鲸鱼脉动',
@@ -41,6 +49,10 @@ window.__ModuleLoader__.load({
         'aria.running': '鲸鱼脉动：下潜中 — 智能体正在工作',
         'aria.waiting': '鲸鱼脉动：等您说“好” — 需要您操作',
         'aria.failed': '鲸鱼脉动：故障 — 查看日志',
+        'dock.detach': '分离鲸鱼',
+        'dock.return': '把鲸鱼放回输入框',
+        'float.group': '漂浮的鲸鱼脉动',
+        'float.drag': '可将鲸鱼拖到窗口中的任意位置',
       }),
     })
 
@@ -61,6 +73,86 @@ window.__ModuleLoader__.load({
     const WAVES = {
       far: 'M0 14 Q 90 4 180 14 T 360 14 T 540 14 T 720 14 L 720 30 L 0 30 Z',
       near: 'M0 19 Q 45 13 90 19 T 180 19 T 270 19 T 360 19 T 450 19 T 540 19 T 630 19 T 720 19 L 720 30 L 0 30 Z',
+    }
+
+    const FLOAT_KEY = 'kit-pulse.floating.v1'
+    const PET_WIDTH = 208
+    const PET_HEIGHT = 104
+    const PET_MARGIN = 8
+
+    function readFloatPreference() {
+      let parsed = null
+      try { parsed = JSON.parse(window.localStorage.getItem(FLOAT_KEY) || 'null') } catch {}
+      return {
+        detached: parsed?.detached === true,
+        x: Number.isFinite(parsed?.x) ? Math.round(parsed.x) : null,
+        y: Number.isFinite(parsed?.y) ? Math.round(parsed.y) : null,
+      }
+    }
+
+    function createFloatingStore() {
+      let state = readFloatPreference()
+      const listeners = new Set()
+      const emit = () => { for (const listener of Array.from(listeners)) listener() }
+      const persist = () => {
+        try { window.localStorage.setItem(FLOAT_KEY, JSON.stringify(state)) } catch {}
+      }
+      return {
+        getSnapshot: () => state,
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => { listeners.delete(listener) }
+        },
+        setDetached(detached) {
+          if (state.detached === detached) return
+          state = { ...state, detached }
+          persist()
+          emit()
+        },
+        setPosition(x, y) {
+          if (!Number.isFinite(x) || !Number.isFinite(y)) return
+          state = { ...state, x: Math.round(x), y: Math.round(y) }
+          persist()
+          emit()
+        },
+      }
+    }
+
+    function viewportSize() {
+      if (typeof window === 'undefined') return { width: 1280, height: 800 }
+      return { width: window.innerWidth || 1280, height: window.innerHeight || 800 }
+    }
+
+    function clampPetPosition(x, y) {
+      const { width, height } = viewportSize()
+      return {
+        x: Math.max(PET_MARGIN, Math.min(x, Math.max(PET_MARGIN, width - PET_WIDTH - PET_MARGIN))),
+        y: Math.max(PET_MARGIN, Math.min(y, Math.max(PET_MARGIN, height - PET_HEIGHT - PET_MARGIN))),
+      }
+    }
+
+    function defaultPetPosition() {
+      const { width, height } = viewportSize()
+      return clampPetPosition(width - PET_WIDTH - 24, height - PET_HEIGHT - 24)
+    }
+
+    function petIcon(name) {
+      return h('svg', {
+        viewBox: '0 0 16 16', width: 15, height: 15, 'aria-hidden': true, focusable: 'false',
+        fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round',
+      },
+      name === 'detach'
+        ? [
+            h('path', { key: 'a', d: 'M9.5 2.5h4v4' }),
+            h('path', { key: 'b', d: 'M13.5 2.5 8 8' }),
+            h('path', { key: 'c', d: 'M6.5 3.5H3.8A1.3 1.3 0 0 0 2.5 4.8v7.4a1.3 1.3 0 0 0 1.3 1.3h7.4a1.3 1.3 0 0 0 1.3-1.3v-2.7' }),
+          ]
+        : [
+            h('path', { key: 'a', d: 'M8 2v7' }),
+            h('path', { key: 'b', d: 'm5 6 3 3 3-3' }),
+            h('path', { key: 'c', d: 'M2.5 11.5v1a1.3 1.3 0 0 0 1.3 1.3h8.4a1.3 1.3 0 0 0 1.3-1.3v-1' }),
+          ],
+      )
     }
 
     /** Pending user input is strongest; work is next; a failed unread turn is a quiet red accent. */
@@ -208,12 +300,42 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function KitPulse({ sessionId, useSessionStatus, t }) {
+    function pulseBubbles(phase) {
+      const bubbleTempo = phase === 'running' ? 0.46 : phase === 'failed' ? 0.9 : 1.16
+      return BUBBLES.map((bubble, index) => h('span', {
+        key: `${phase}-${index}`,
+        className: 'kp-bubble',
+        style: {
+          left: bubble.left,
+          width: `${bubble.size}px`,
+          height: `${bubble.size}px`,
+          animationDuration: `${(bubble.duration * bubbleTempo).toFixed(2)}s`,
+          animationDelay: `${bubble.delay}s`,
+          '--kp-drift': bubble.drift,
+          '--kp-top': bubble.top,
+        },
+      }))
+    }
+
+    function pulseWaves() {
+      return h('span', { className: 'kp-waves', 'aria-hidden': true },
+        h('svg', { className: 'kp-wave kp-wave--far', viewBox: '0 0 720 30', preserveAspectRatio: 'none', focusable: 'false' },
+          h('path', { d: WAVES.far, fill: '#34afdf', fillOpacity: '.24' }),
+        ),
+        h('svg', { className: 'kp-wave kp-wave--near', viewBox: '0 0 720 30', preserveAspectRatio: 'none', focusable: 'false' },
+          h('path', { d: WAVES.near, fill: '#0c3f6c', fillOpacity: '.92' }),
+          h('path', { d: WAVES.near, fill: 'none', stroke: '#70d2f4', strokeOpacity: '.20', strokeWidth: 1.1 }),
+        ),
+      )
+    }
+
+    function KitPulse({ sessionId, useSessionStatus, t, floating }) {
       const status = useSessionStatus(snapshot => snapshot.get(sessionId))
+      const floatState = React.useSyncExternalStore(floating.subscribe, floating.getSnapshot, floating.getSnapshot)
       const phase = phaseOf(status)
+      if (floatState.detached) return null
       const label = t(`state.${phase}`)
       const ariaLabel = t(`aria.${phase}`)
-      const bubbleTempo = phase === 'running' ? 0.46 : phase === 'failed' ? 0.9 : 1.16
 
       return h('div', {
         className: `kp-root kp-${phase}`,
@@ -228,19 +350,7 @@ window.__ModuleLoader__.load({
       h('style', null, STYLES),
       h('span', { className: 'kp-aura', 'aria-hidden': true }),
       h('span', { className: 'kp-bubbles', 'aria-hidden': true },
-        BUBBLES.map((bubble, index) => h('span', {
-          key: `${phase}-${index}`,
-          className: 'kp-bubble',
-          style: {
-            left: bubble.left,
-            width: `${bubble.size}px`,
-            height: `${bubble.size}px`,
-            animationDuration: `${(bubble.duration * bubbleTempo).toFixed(2)}s`,
-            animationDelay: `${bubble.delay}s`,
-            '--kp-drift': bubble.drift,
-            '--kp-top': bubble.top,
-          },
-        })),
+        pulseBubbles(phase),
       ),
       h('div', { className: 'kp-scene', 'aria-hidden': true }, h(Whale, { phase })),
       h('span', { className: 'kp-divider', 'aria-hidden': true }),
@@ -248,15 +358,128 @@ window.__ModuleLoader__.load({
         h('span', { className: 'kp-kicker' }, t('dock.kicker')),
         h('span', { className: 'kp-label' }, label),
       ),
-      h('span', { className: 'kp-waves', 'aria-hidden': true },
-        h('svg', { className: 'kp-wave kp-wave--far', viewBox: '0 0 720 30', preserveAspectRatio: 'none', focusable: 'false' },
-          h('path', { d: WAVES.far, fill: '#34afdf', fillOpacity: '.24' }),
-        ),
-        h('svg', { className: 'kp-wave kp-wave--near', viewBox: '0 0 720 30', preserveAspectRatio: 'none', focusable: 'false' },
-          h('path', { d: WAVES.near, fill: '#0c3f6c', fillOpacity: '.92' }),
-          h('path', { d: WAVES.near, fill: 'none', stroke: '#70d2f4', strokeOpacity: '.20', strokeWidth: 1.1 }),
-        ),
+      pulseWaves(),
+      h('button', {
+        type: 'button',
+        className: 'kp-detach',
+        title: t('dock.detach'),
+        'aria-label': t('dock.detach'),
+        onClick: event => {
+          event.stopPropagation()
+          floating.setDetached(true)
+        },
+      }, petIcon('detach')),
+      )
+    }
+
+    function activeSessionId(sessions) {
+      for (const id of sessions.ids) {
+        const row = sessions.byId[id]
+        if (row !== undefined && (row.retainedBy?.mainView ?? 0) > 0) return id
+      }
+      return undefined
+    }
+
+    function FloatingHost({ useSessions, useSessionStatus, t, floating }) {
+      const state = React.useSyncExternalStore(floating.subscribe, floating.getSnapshot, floating.getSnapshot)
+      const sessionId = useSessions(activeSessionId)
+      if (!state.detached) return null
+      return h(FloatingWhale, { sessionId, useSessionStatus, t, floating, state })
+    }
+
+    function FloatingWhale({ sessionId, useSessionStatus, t, floating, state }) {
+      const status = useSessionStatus(snapshot => snapshot.get(sessionId))
+      const phase = phaseOf(status)
+      const label = t(`state.${phase}`)
+      const ariaLabel = t(`aria.${phase}`)
+      const [pos, setPos] = React.useState(() => {
+        if (Number.isFinite(state.x) && Number.isFinite(state.y)) return clampPetPosition(state.x, state.y)
+        return defaultPetPosition()
+      })
+      const posRef = React.useRef(pos)
+      posRef.current = pos
+      const dragRef = React.useRef(null)
+      const [dragging, setDragging] = React.useState(false)
+
+      React.useEffect(() => {
+        const onResize = () => {
+          const next = clampPetPosition(posRef.current.x, posRef.current.y)
+          if (next.x !== posRef.current.x || next.y !== posRef.current.y) {
+            setPos(next)
+            floating.setPosition(next.x, next.y)
+          }
+        }
+        window.addEventListener('resize', onResize)
+        return () => window.removeEventListener('resize', onResize)
+      }, [floating])
+
+      const onPointerDown = event => {
+        if (event.button !== undefined && event.button !== 0) return
+        if (dragRef.current !== null) return
+        if (event.target && typeof event.target.closest === 'function' && event.target.closest('button')) return
+        dragRef.current = { pointerId: event.pointerId, dx: event.clientX - posRef.current.x, dy: event.clientY - posRef.current.y }
+        setDragging(true)
+        try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
+        event.preventDefault()
+      }
+
+      const onPointerMove = event => {
+        const drag = dragRef.current
+        if (drag === null || drag.pointerId !== event.pointerId) return
+        setPos(clampPetPosition(event.clientX - drag.dx, event.clientY - drag.dy))
+      }
+
+      const endDrag = event => {
+        const drag = dragRef.current
+        if (drag === null || (event.pointerId !== undefined && drag.pointerId !== event.pointerId)) return
+        dragRef.current = null
+        setDragging(false)
+        try {
+          if (typeof event.currentTarget.hasPointerCapture === 'function' && event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId)
+          }
+        } catch {}
+        floating.setPosition(posRef.current.x, posRef.current.y)
+      }
+
+      return h('div', {
+        className: `kp-float kp-${phase}`,
+        role: 'group',
+        'aria-label': t('float.group'),
+        title: t('float.drag'),
+        'data-kit-pulse-pet': '1',
+        'data-dragging': dragging ? '1' : undefined,
+        style: { left: `${pos.x}px`, top: `${pos.y}px` },
+        onPointerDown,
+        onPointerMove,
+        onPointerUp: endDrag,
+        onPointerCancel: endDrag,
+      },
+      h('style', null, STYLES),
+      h('div', {
+        className: `kp-root kp-pet-bubble kp-${phase}`,
+        role: 'status',
+        'aria-live': 'polite',
+        'aria-atomic': true,
+        'aria-label': ariaLabel,
+      },
+        h('span', { className: 'kp-aura', 'aria-hidden': true }),
+        h('span', { className: 'kp-bubbles', 'aria-hidden': true }, pulseBubbles(phase)),
+        h('div', { className: 'kp-scene', 'aria-hidden': true }, h(Whale, { phase })),
+        pulseWaves(),
       ),
+      h('span', { className: 'kp-pet-caption', 'aria-hidden': true }, label),
+      h('button', {
+        type: 'button',
+        className: 'kp-pet-return',
+        title: t('dock.return'),
+        'aria-label': t('dock.return'),
+        onPointerDown: event => event.stopPropagation(),
+        onClick: event => {
+          event.stopPropagation()
+          floating.setDetached(false)
+        },
+      }, petIcon('return')),
       )
     }
 
@@ -464,7 +687,7 @@ window.__ModuleLoader__.load({
   gap: 1px;
   min-width: 0;
   margin-left: 131px;
-  padding-right: 16px;
+  padding-right: 34px;
   pointer-events: none;
 }
 .kp-kicker {
@@ -525,7 +748,170 @@ window.__ModuleLoader__.load({
   animation-duration: var(--kp-near-tide, 12s);
   animation-direction: reverse;
 }
-@container kit-pulse (max-width: 332px) {
+.kp-detach {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  z-index: 6;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(203, 236, 255, .22);
+  border-radius: 50%;
+  background: rgba(3, 19, 38, .46);
+  color: rgba(229, 247, 255, .76);
+  font: inherit;
+  cursor: pointer;
+  opacity: .58;
+  transform: translateY(-50%);
+  transition: opacity .18s ease, color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.kp-detach:hover,
+.kp-detach:focus-visible,
+.kp-root:focus-within .kp-detach {
+  opacity: 1;
+  color: #ffffff;
+  background: rgba(10, 44, 72, .88);
+  border-color: rgba(var(--kp-accent-rgb), .7);
+  box-shadow: 0 0 0 2px rgba(var(--kp-accent-rgb), .16);
+}
+.kp-detach:focus-visible {
+  outline: 2px solid rgba(var(--kp-accent-rgb), .9);
+  outline-offset: 2px;
+}
+.kp-detach svg {
+  display: block;
+}
+
+.kp-float {
+  --kp-accent: #7fb4df;
+  --kp-accent-rgb: 127, 180, 223;
+  position: fixed;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 208px;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  font-family: var(--dsw-font-family, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+  line-height: 1.2;
+  animation: kp-float-in .22s ease-out both;
+}
+.kp-float.kp-idle {
+  --kp-accent: #7fb4df;
+  --kp-accent-rgb: 127, 180, 223;
+}
+.kp-float.kp-running {
+  --kp-accent: #3de8d2;
+  --kp-accent-rgb: 61, 232, 210;
+}
+.kp-float.kp-waiting {
+  --kp-accent: #ffc46a;
+  --kp-accent-rgb: 255, 196, 106;
+}
+.kp-float.kp-failed {
+  --kp-accent: #ff7f88;
+  --kp-accent-rgb: 255, 127, 136;
+}
+.kp-root.kp-pet-bubble {
+  flex: none;
+  width: 160px;
+  height: 72px;
+  max-width: none;
+  min-width: 0;
+  border-radius: 36px;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  box-shadow: 0 0 0 1px rgba(var(--kp-accent-rgb), .24), 0 0 28px -6px rgba(var(--kp-accent-rgb), .7), 0 14px 34px -14px rgba(0, 5, 14, .9);
+}
+.kp-float[data-dragging="1"] {
+  z-index: 66;
+}
+.kp-float[data-dragging="1"] .kp-pet-bubble,
+.kp-float[data-dragging="1"] .kp-pet-caption {
+  cursor: grabbing;
+}
+.kp-pet-caption {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: block;
+  max-width: 208px;
+  padding: 2px 11px;
+  border: 1px solid rgba(var(--kp-accent-rgb), .28);
+  border-radius: 999px;
+  background: rgba(4, 16, 32, .88);
+  color: #eefaff;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  text-align: center;
+  text-shadow: 0 1px 7px rgba(0, 0, 0, .4);
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .6);
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kp-pet-return {
+  position: absolute;
+  top: -10px;
+  right: 14px;
+  z-index: 2;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(var(--kp-accent-rgb), .55);
+  border-radius: 50%;
+  background: rgba(4, 19, 38, .95);
+  color: #effbff;
+  font: inherit;
+  cursor: pointer;
+  opacity: .76;
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .7), 0 0 12px -4px rgba(var(--kp-accent-rgb), .7);
+  transition: opacity .18s ease, background .18s ease, transform .18s ease;
+  pointer-events: auto;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.kp-pet-return:hover,
+.kp-pet-return:focus-visible {
+  opacity: 1;
+  background: rgba(12, 49, 82, .98);
+  transform: translateY(-1px);
+}
+.kp-pet-return:focus-visible {
+  outline: 2px solid rgba(var(--kp-accent-rgb), .95);
+  outline-offset: 2px;
+}
+.kp-pet-return svg {
+  display: block;
+}
+
+@container kit-pulse (max-width: 350px) {
   .kp-copy,
   .kp-divider {
     display: none;
@@ -537,6 +923,11 @@ window.__ModuleLoader__.load({
     height: auto;
     aspect-ratio: 120 / 50;
     transform: translate(-50%, -50%);
+  }
+}
+@container kit-pulse (max-width: 205px) {
+  .kp-detach {
+    display: none;
   }
 }
 
@@ -605,6 +996,10 @@ window.__ModuleLoader__.load({
   60% { transform: translate3d(-.45px, -.1px, 0); }
   80% { transform: translate3d(.55px, .15px, 0); }
 }
+@keyframes kp-float-in {
+  from { opacity: 0; transform: translateY(8px) scale(.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
 @media (max-width: 720px) {
   .kp-root {
@@ -615,6 +1010,10 @@ window.__ModuleLoader__.load({
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .kp-float,
+  .kp-float *,
+  .kp-float *::before,
+  .kp-float *::after,
   .kp-root,
   .kp-root *,
   .kp-root *::before,
@@ -648,6 +1047,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'uiSession', 'uiSession.sessionStatus'],
       apply(ctx) {
+        const floating = createFloatingStore()
         for (const [locale, copy] of Object.entries(COPY_BY_LOCALE)) {
           ctx.effect(
             () => ctx.locale.register(NS, locale, copy),
@@ -660,7 +1060,15 @@ window.__ModuleLoader__.load({
           order: 20,
           locale: NS,
           label: () => ctx.locale.bind(NS)('dock.label'),
+          inject: () => ({ floating }),
         }, KitPulse))
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay',
+          id: 'kit-pulse.pet',
+          order: 25,
+          locale: NS,
+          inject: () => ({ floating }),
+        }, FloatingHost))
       },
     }
   },

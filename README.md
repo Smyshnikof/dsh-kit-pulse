@@ -23,6 +23,12 @@ While the whale waits, the bubbles pause and the slow waves keep drifting. All m
 
 Interface copy and `aria-label` are localized for Russian, English and Simplified Chinese; other DSH locales fall back to English. Each README embeds the animated demo in its own language.
 
+## Floating whale
+
+Press the small pop-out button at the right end of the dock capsule to detach it. The whale moves into DSH's frame-wide overlay (`shell.overlay`) as a compact floating pet: drag it anywhere inside the DSH window, and use the round arrow button at its top-right to return it to the dock. While floating it follows the current main session and its state.
+
+The detached flag and last position are saved only in this browser's `localStorage` (`kit-pulse.floating.v1`); nothing leaves the machine. The position is clamped to the viewport when the window is resized. On very narrow capsules the detach button hides together with the caption. This is an in-window pet: it does not open a separate always-on-top window outside DSH.
+
 ## Install
 
 1. Open **Plugins → Add plugin** in DeepSeek Harness.
@@ -31,7 +37,7 @@ Interface copy and `aria-label` are localized for Russian, English and Simplifie
 
 Once the community catalog accepts the entry, Kit Pulse can also be installed in one click from **Plugin Market / Discover**.
 
-The plugin is self-contained: no build step, no npm dependencies and no install scripts. It requires a DSH version with the `conversation.composer.dock` slot and `uiSession.sessionStatus`; it is tested on DeepSeek Harness 0.3.0-rc.4 (Windows Desktop).
+The plugin is self-contained: no build step, no npm dependencies and no install scripts. It requires a DSH version with the `conversation.composer.dock` and `shell.overlay` slots and `uiSession.sessionStatus`; it is tested on DeepSeek Harness 0.3.0-rc.4 (Windows Desktop).
 
 ### Disable or remove
 
@@ -39,11 +45,11 @@ Open **Plugins**, find **Kit Pulse** and switch it off. The capsule disappears i
 
 ## What it does under the hood
 
-- Registers its own `id: kit-pulse`, `order: 20` entry in `conversation.composer.dock`.
-- Reads only the current session's standard `SessionStatus` through the slot props `sessionId` and `useSessionStatus(snapshot => snapshot.get(sessionId))`.
+- Registers its own `id: kit-pulse`, `order: 20` entry in `conversation.composer.dock` and `id: kit-pulse.pet`, `order: 25` in `shell.overlay`.
+- Reads only the current session's standard `SessionStatus` through the slot props `sessionId` and `useSessionStatus(snapshot => snapshot.get(sessionId))`; the floating pet picks the main-view session with the standard `useSessions` hook.
 - Declares `slots`, `locale`, `uiSession` and `uiSession.sessionStatus` in its client injection list.
 - Uses React from DSH's browser module table and standard slot props; it imports no internal DSH packages.
-- Renders a component-local `<style>` and original inline SVG. No tables, forms, file access, storage, network requests or extra timers are used. It adds no tools, prompts or session events.
+- Renders a component-local `<style>` and original inline SVG. No tables, forms, file access, network requests or extra timers are used. The only stored data is the local UI preference `{ detached, x, y }` under `kit-pulse.floating.v1` in `localStorage`. It adds no tools, prompts or session events.
 
 The whale silhouette, fountain, waves and bubbles are original artwork; the whale is not derived from the DeepSeek logo.
 
@@ -55,7 +61,7 @@ There is no bundler. `client.js` is a plain browser module definition consumed b
 npm test
 ```
 
-The smoke test uses only Node's built-in modules. It loads the client definition with a stubbed React runtime and checks the slot registration, every locale dictionary, all state priorities, captions and `aria-label` values, the SVG parts, the narrow-screen and reduced-motion rules, and the absence of network/form/table code.
+The smoke test uses only Node's built-in modules. It loads the client definition with a stubbed React runtime and checks both slot registrations, every locale dictionary, all state priorities, captions and `aria-label` values, the SVG parts, the narrow-screen and reduced-motion rules, the detach/drag-state/persistence flow, and the absence of network/form/table code.
 
 ```text
 client.js          browser half: slot entry, whale, CSS animations, RU/EN/ZH copy

@@ -10,7 +10,7 @@ const pkg = JSON.parse(read('package.json'))
 
 // Package, bundle and client manifest.
 assert.equal(pkg.name, 'dsh-kit-pulse')
-assert.equal(pkg.version, '1.0.0')
+assert.equal(pkg.version, '1.1.0')
 assert.equal(pkg.license, 'MIT')
 assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
 assert.equal(pkg.dsh.client.platform, 'web')
@@ -67,7 +67,20 @@ for (const [doc, gifFile] of Object.entries(demos)) {
 // Load the browser bundle the same way the DSH module loader does, with a tiny React stand-in.
 const source = read('client.js')
 let definition
-const sandbox = { window: { __ModuleLoader__: { load(def) { definition = def } } } }
+const storage = new Map()
+const sandbox = {
+  window: {
+    __ModuleLoader__: { load(def) { definition = def } },
+    innerWidth: 1440,
+    innerHeight: 900,
+    localStorage: {
+      getItem(key) { return storage.has(key) ? storage.get(key) : null },
+      setItem(key, value) { storage.set(key, String(value)) },
+    },
+    addEventListener() {},
+    removeEventListener() {},
+  },
+}
 vm.runInNewContext(source, sandbox, { filename: 'client.js' })
 assert.ok(definition, 'client module registers a factory')
 assert.equal(definition.id, 'dsh-kit-pulse')
@@ -81,6 +94,14 @@ const React = {
     return { type, props: props || {}, children }
   },
   useId() { return ':smoke:' },
+  useSyncExternalStore(subscribe, getSnapshot) {
+    assert.equal(typeof subscribe, 'function')
+    return getSnapshot()
+  },
+  useState(initial) { return [typeof initial === 'function' ? initial() : initial, () => {}] },
+  useRef(value) { return { current: value } },
+  useEffect() {},
+  useCallback(fn) { return fn },
   Fragment: Symbol('Fragment'),
 }
 const plugin = definition.factory(name => {
@@ -111,7 +132,6 @@ const ctx = {
   },
   slots: {
     inject(slot, callback) {
-      assert.equal(slot, 'conversation.composer.dock')
       const dispose = callback()
       disposers.push(dispose)
       return dispose
@@ -128,14 +148,23 @@ assert.equal(locales.length, 3, 'registers Russian, English and Chinese copy')
 assert.deepEqual(locales.map(item => item.locale).sort(), ['en', 'ru', 'zh'])
 const dictionaries = Object.fromEntries(locales.map(item => [item.locale, item.dict]))
 const copyKeys = Object.keys(dictionaries.ru).sort()
+assert.equal(copyKeys.length, 14)
 for (const locale of ['en', 'zh']) assert.deepEqual(Object.keys(dictionaries[locale]).sort(), copyKeys)
-assert.equal(registrations.length, 1)
-const reg = registrations[0]
+assert.equal(registrations.length, 2)
+const reg = registrations.find(item => item.options.name === 'conversation.composer.dock')
+const petReg = registrations.find(item => item.options.name === 'shell.overlay')
+assert.ok(reg && petReg)
 assert.equal(reg.options.name, 'conversation.composer.dock')
 assert.equal(reg.options.id, 'kit-pulse')
 assert.equal(reg.options.order, 20)
 assert.equal(reg.options.locale, 'kitPulse')
 assert.equal(reg.options.label(), 'Кит-пульс')
+assert.equal(petReg.options.id, 'kit-pulse.pet')
+assert.equal(petReg.options.order, 25)
+assert.equal(petReg.options.locale, 'kitPulse')
+const floating = reg.options.inject().floating
+assert.equal(petReg.options.inject().floating, floating)
+assert.deepEqual({ ...floating.getSnapshot() }, { detached: false, x: null, y: null })
 
 const SESSION = 'session-smoke'
 const expected = {
@@ -172,7 +201,7 @@ function render(locale, status) {
     selected = true
     return selector(new Map([[SESSION, status]]))
   }
-  const tree = reg.component({ sessionId: SESSION, useSessionStatus, t: key => dictionaries[locale][key] })
+  const tree = reg.component({ sessionId: SESSION, useSessionStatus, t: key => dictionaries[locale][key], floating })
   assert.ok(selected, 'uses the standard useSessionStatus(snapshot => snapshot.get(sessionId)) hook')
   return tree
 }
@@ -196,15 +225,19 @@ for (const locale of ['ru', 'en', 'zh']) {
     for (const part of ['kp-tail', 'kp-fin', 'kp-fountain']) {
       assert.equal(findAll(svg, n => n.props.className === part).length, 1, `whale ${part}`)
     }
-    assert.equal(findAll(tree, n => ['table', 'form', 'input', 'button', 'a'].includes(n.type)).length, 0, 'no forms, tables or controls')
+    assert.equal(findAll(tree, n => ['table', 'form', 'input', 'a'].includes(n.type)).length, 0, 'no forms, tables or links')
+    const detach = findAll(tree, n => n.type === 'button' && n.props.className === 'kp-detach')
+    assert.equal(detach.length, 1, 'dock capsule has its detach button')
+    assert.equal(detach[0].props['aria-label'], dictionaries[locale]['dock.detach'])
+    assert.equal(detach[0].props.title, dictionaries[locale]['dock.detach'])
     assert.equal(findAll(tree, n => n.props.className === 'kp-bubble').length, 8)
   }
 }
 
 // Missing status and absent session id both fall back to idle.
-const noStatus = reg.component({ sessionId: SESSION, useSessionStatus: selector => selector(new Map()), t: key => dictionaries.ru[key] })
+const noStatus = reg.component({ sessionId: SESSION, useSessionStatus: selector => selector(new Map()), t: key => dictionaries.ru[key], floating })
 assert.equal(noStatus.props['data-phase'], 'idle')
-const noSession = reg.component({ sessionId: undefined, useSessionStatus: selector => selector(new Map()), t: key => dictionaries.ru[key] })
+const noSession = reg.component({ sessionId: undefined, useSessionStatus: selector => selector(new Map()), t: key => dictionaries.ru[key], floating })
 assert.equal(noSession.props['data-phase'], 'idle')
 
 // Bubbles use shorter animation durations while running than while idle.
@@ -216,15 +249,98 @@ assert.notEqual(runningBubble.props.style.animationDuration, idleBubble.props.st
 const css = findAll(render('ru', statuses[0][1]), n => n.type === 'style')[0].children[0]
 assert.match(css, /height: 52px/)
 assert.match(css, /flex: 0 1 360px/)
-assert.match(css, /@container kit-pulse \(max-width: 332px\)/)
+assert.match(css, /@container kit-pulse \(max-width: 350px\)/)
 assert.match(css, /prefers-reduced-motion: reduce/)
 assert.match(css, /container-type: inline-size/)
 assert.match(css, /@media \(max-width: 720px\)/)
-for (const forbidden of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', '@deepseek-ai/', 'document.', 'window.']) {
-  // window.__ModuleLoader__ is the single registration entry point above; the factory body must not touch the DOM.
+assert.match(css, /\.kp-float\s*\{/)
+assert.match(css, /@keyframes kp-float-in/)
+assert.match(css, /\.kp-detach\s*\{/)
+assert.match(css, /\.kp-pet-return\s*\{/)
+for (const forbidden of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'sendBeacon', '@deepseek-ai/']) {
   const body = source.slice(source.indexOf('factory(require)'))
   assert.ok(!body.includes(forbidden), `client must not use ${forbidden}`)
 }
+
+// The dock capsule can detach into the frame-wide shell.overlay; the pet follows the current main session.
+const fakeSessions = {
+  ids: ['other', SESSION],
+  byId: { other: { id: 'other', retainedBy: { mainView: 0 } }, [SESSION]: { id: SESSION, retainedBy: { mainView: 1 } } },
+}
+const overlayUseSessions = selector => selector(fakeSessions)
+let overlayStatusSelected = false
+const overlayUseSessionStatus = selector => {
+  overlayStatusSelected = true
+  return selector(new Map([[SESSION, statuses[1][1]]]))
+}
+const overlayProps = { useSessions: overlayUseSessions, useSessionStatus: overlayUseSessionStatus, t: key => dictionaries.ru[key], floating }
+assert.equal(petReg.component(overlayProps), null, 'floating whale is not rendered while docked')
+
+const docked = render('ru', statuses[1][1])
+assert.ok(docked, 'dock capsule renders before detaching')
+const detachButton = findAll(docked, n => n.type === 'button' && n.props.className === 'kp-detach')[0]
+detachButton.props.onClick({ stopPropagation() {} })
+assert.equal(floating.getSnapshot().detached, true, 'detach button flips the preference')
+assert.equal(JSON.parse([...storage.values()][0]).detached, true, 'detach preference is persisted')
+assert.equal(reg.component({ sessionId: SESSION, useSessionStatus: overlayUseSessionStatus, t: key => dictionaries.ru[key], floating }), null, 'dock capsule hides while detached')
+
+const pet = petReg.component(overlayProps)
+assert.ok(pet, 'floating whale is rendered in shell.overlay after detaching')
+assert.equal(overlayStatusSelected, true, 'floating whale reads the status of the current main session')
+assert.match(pet.props.className, /kp-float.*kp-running/)
+assert.equal(pet.props.role, 'group')
+assert.equal(pet.props['aria-label'], dictionaries.ru['float.group'])
+assert.equal(pet.props.title, dictionaries.ru['float.drag'])
+assert.equal(pet.props['data-kit-pulse-pet'], '1')
+assert.equal(pet.props.style.left, '1208px')
+assert.equal(pet.props.style.top, '772px')
+assert.equal(typeof pet.props.onPointerDown, 'function')
+assert.equal(typeof pet.props.onPointerMove, 'function')
+assert.equal(typeof pet.props.onPointerUp, 'function')
+const petBubble = findAll(pet, n => n.props.className === 'kp-root kp-pet-bubble kp-running')[0]
+assert.ok(petBubble, 'floating pet has its compact aquarium bubble')
+assert.equal(petBubble.props.role, 'status')
+assert.ok(petBubble.props['aria-label'].includes('Ныряет'))
+assert.equal(findAll(pet, n => n.props.className === 'kp-pet-caption' && n.children[0] === 'Ныряет').length, 1)
+const returnButton = findAll(pet, n => n.type === 'button' && n.props.className === 'kp-pet-return')
+assert.equal(returnButton.length, 1)
+assert.equal(returnButton[0].props['aria-label'], dictionaries.ru['dock.return'])
+assert.ok(flat(pet).includes(dictionaries.ru['float.drag']) || pet.props.title === dictionaries.ru['float.drag'])
+
+floating.setPosition(120, 130)
+assert.deepEqual({ ...floating.getSnapshot() }, { detached: true, x: 120, y: 130 })
+const storedAfterDrag = JSON.parse([...storage.values()][0])
+assert.deepEqual(storedAfterDrag, { detached: true, x: 120, y: 130 })
+assert.match(pet.props.className, /kp-float/)
+
+// A fresh plugin activation restores the detached state and position from localStorage.
+const registrations2 = []
+const ctx2 = {
+  effect(fn) { fn() },
+  locale: { register() { return () => {} }, bind() { return key => key } },
+  slots: {
+    inject(slot, callback) {
+      const dispose = callback()
+      return dispose
+    },
+    register(options, component) {
+      registrations2.push({ options, component })
+      return () => {}
+    },
+  },
+}
+plugin.apply(ctx2)
+const reloadedDock = registrations2.find(item => item.options.name === 'conversation.composer.dock')
+const reloaded = reloadedDock.options.inject().floating
+assert.deepEqual({ ...reloaded.getSnapshot() }, { detached: true, x: 120, y: 130 }, 'floating preference survives plugin reload')
+assert.equal(findAll(reg.component({ sessionId: SESSION, useSessionStatus: overlayUseSessionStatus, t: key => dictionaries.ru[key], floating: reloaded }), n => n.props.className === 'kp-detach').length, 0, 'restored detached state keeps dock capsule hidden')
+reloaded.setDetached(false)
+
+returnButton[0].props.onClick({ stopPropagation() {} })
+assert.equal(floating.getSnapshot().detached, false, 'return button brings the whale back to the dock')
+assert.ok(render('ru', statuses[1][1]), 'dock capsule is visible again after returning')
+assert.equal(petReg.component(overlayProps), null, 'floating whale disappears after returning')
+
 for (const d of disposers.reverse()) assert.equal(typeof d, 'function')
 
-console.log(`SMOKE OK — ${locales.length} locales, ${statuses.length * 3} state renders, ${screenshots.length} screenshots, ${Object.keys(demos).length} localized GIF demos`)
+console.log(`SMOKE OK — ${locales.length} locales, ${statuses.length * 3} state renders, ${screenshots.length} screenshots, ${Object.keys(demos).length} localized GIF demos, detach/floating flow`)
