@@ -4,9 +4,9 @@
 
 [English](README.md) · [Русский](README.ru.md) · 中文
 
-![“鲸鱼脉动”演示：鲸鱼下潜、等您说“好”，然后打盹](assets/demo/kit-pulse-zh-CN.gif)
+![“鲸鱼脉动”演示：鲸鱼下潜、等您说“好”、显示红色故障，然后打盹](assets/demo/kit-pulse-zh-CN.gif)
 
-*循环：下潜中 → 等您说“好” → 打盹中。*
+*循环：下潜中 → 等您说“好” → 故障 — 查看日志 → 打盹中。*
 
 “鲸鱼脉动”为 DeepSeek Harness 的 `conversation.composer.dock` 插槽添加一个紧凑的胶囊式水族箱。它位于输入框下方的文档流中，与内置的 `activity`、`usage` 并排，不会替换它们，也不会遮挡输入区。胶囊最大为 360 × 52 CSS 像素；窄屏时会收缩为只有鲸鱼，说明文字仍保留在 `aria-label` 中。
 

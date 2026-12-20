@@ -4,9 +4,9 @@
 
 English · [Русский](README.ru.md) · [中文](README.zh-CN.md)
 
-![Kit Pulse demo: the whale dives, waits for your “yes”, then dozes](assets/demo/kit-pulse-en.gif)
+![Kit Pulse demo: the whale dives, waits for your “yes”, shows a red failure, then dozes](assets/demo/kit-pulse-en.gif)
 
-*Loop: Diving → Waiting for your “yes” → Dozing.*
+*Loop: Diving → Waiting for your “yes” → Failure — check the log → Dozing.*
 
 Kit Pulse adds a compact aquarium capsule to the `conversation.composer.dock` slot of DeepSeek Harness. It sits in the dock flow beside the built-in `activity` and `usage` entries, never replaces them, and does not overlap the composer. The capsule is at most 360 × 52 CSS px; on narrow screens it shrinks to the whale alone while the caption stays available in `aria-label`.
 
