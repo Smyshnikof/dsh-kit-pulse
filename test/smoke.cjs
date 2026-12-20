@@ -49,6 +49,19 @@ for (const shot of screenshots) {
 for (const doc of ['README.md', 'README.ru.md', 'README.zh-CN.md', 'LICENSE']) {
   assert.ok(read(doc).length > 1000, `${doc} should be a full document`)
 }
+const demos = {
+  'README.md': 'assets/demo/kit-pulse-en.gif',
+  'README.ru.md': 'assets/demo/kit-pulse-ru.gif',
+  'README.zh-CN.md': 'assets/demo/kit-pulse-zh-CN.gif',
+}
+for (const [doc, gifFile] of Object.entries(demos)) {
+  const gif = fs.readFileSync(path.join(root, gifFile))
+  assert.equal(gif.subarray(0, 6).toString('ascii'), 'GIF89a', `not a GIF89a: ${gifFile}`)
+  assert.equal(gif.readUInt16LE(6), 1080, 'demo width')
+  assert.equal(gif.readUInt16LE(8), 396, 'demo height')
+  assert.ok(gif.length > 1000000, `${gifFile} should contain the animated demo`)
+  assert.ok(read(doc).includes(gifFile), `${doc} should embed its localized demo`)
+}
 
 // Load the browser bundle the same way the DSH module loader does, with a tiny React stand-in.
 const source = read('client.js')
@@ -213,4 +226,4 @@ for (const forbidden of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'localStorage'
 }
 for (const d of disposers.reverse()) assert.equal(typeof d, 'function')
 
-console.log(`SMOKE OK — ${locales.length} locales, ${statuses.length * 3} state renders, ${screenshots.length} screenshots`)
+console.log(`SMOKE OK — ${locales.length} locales, ${statuses.length * 3} state renders, ${screenshots.length} screenshots, ${Object.keys(demos).length} localized GIF demos`)

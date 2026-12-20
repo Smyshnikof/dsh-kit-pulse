@@ -4,7 +4,9 @@
 
 English · [Русский](README.ru.md) · [中文](README.zh-CN.md)
 
-![Kit Pulse while the agent is working: the whale dives in a turquoise aquarium](assets/screenshots/running.png)
+![Kit Pulse demo: the whale dives, waits for your “yes”, then dozes](assets/demo/kit-pulse-en.gif)
+
+*Loop: Diving → Waiting for your “yes” → Dozing.*
 
 Kit Pulse adds a compact aquarium capsule to the `conversation.composer.dock` slot of DeepSeek Harness. It sits in the dock flow beside the built-in `activity` and `usage` entries, never replaces them, and does not overlap the composer. The capsule is at most 360 × 52 CSS px; on narrow screens it shrinks to the whale alone while the caption stays available in `aria-label`.
 
@@ -19,7 +21,7 @@ Priority, highest first:
 
 While the whale waits, the bubbles pause and the slow waves keep drifting. All motion is CSS-only. With `prefers-reduced-motion: reduce`, animations are disabled and the static cues remain: pose, eye, glow colour and caption.
 
-Interface copy and `aria-label` are localized for Russian, English and Simplified Chinese; other DSH locales fall back to English. The screenshots use the Russian interface.
+Interface copy and `aria-label` are localized for Russian, English and Simplified Chinese; other DSH locales fall back to English. The README GIFs match the language of their README; the still screenshots below show the Russian interface.
 
 ![The whale dozing while the session is idle](assets/screenshots/idle.png)
 
