@@ -29,7 +29,7 @@ Interface copy and `aria-label` are localized for Russian, English and Simplifie
 
 ## Install
 
-1. Open **Plugins → Add plugin** in DeepSeek Harness (`Плагины → Добавить плагин` in the Russian UI).
+1. Open **Plugins → Add plugin** in DeepSeek Harness.
 2. Pass the GitHub source `github:Smyshnikof/dsh-kit-pulse` and confirm.
 3. Enable **Kit Pulse** in the installed plugins list.
 
