@@ -72,7 +72,7 @@ cordis.patch.yml   inserts the kit-pulse row
 package.json       DSH bundle/client manifest and public metadata
 locale/            plugin-manager metadata: en, ru, zh
 icon.svg           original whale icon for DSH
-assets/            raster marketplace icon and real UI screenshots
+assets/            marketplace icon, English PNG gallery, localized README GIFs
 screenshots.json   marketplace screenshot list
 test/smoke.cjs     offline smoke test
 README*.md         English, Russian and Simplified Chinese documentation

@@ -72,7 +72,7 @@ cordis.patch.yml   插入 kit-pulse 行
 package.json       DSH bundle/client 清单及公开元数据
 locale/            插件管理器元数据：en、ru、zh
 icon.svg           DSH 使用的原创鲸鱼图标
-assets/            市场用位图图标与真实界面截图
+assets/            市场图标、英语 PNG 图库与各语言 README 动图
 screenshots.json   市场截图列表
 test/smoke.cjs     离线冒烟测试
 README*.md         英语、俄语和简体中文文档

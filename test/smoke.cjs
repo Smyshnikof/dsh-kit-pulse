@@ -40,11 +40,13 @@ assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
 assert.equal(png.readUInt32BE(16), 180, 'marketplace icon width')
 assert.equal(png.readUInt32BE(20), 180, 'marketplace icon height')
 const screenshots = JSON.parse(read('screenshots.json'))
-assert.ok(Array.isArray(screenshots) && screenshots.length >= 1 && screenshots.length <= 8)
+assert.ok(Array.isArray(screenshots) && screenshots.length === 5 && screenshots.length <= 8)
 for (const shot of screenshots) {
   assert.ok(!shot.startsWith('/') && !shot.includes('..'), 'screenshot must stay inside the package')
   const image = fs.readFileSync(path.join(root, shot))
   assert.equal(image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `not a PNG: ${shot}`)
+  assert.equal(image.readUInt32BE(16), 1200, `screenshot width: ${shot}`)
+  assert.equal(image.readUInt32BE(20), 800, `screenshot height: ${shot}`)
 }
 for (const doc of ['README.md', 'README.ru.md', 'README.zh-CN.md', 'LICENSE']) {
   assert.ok(read(doc).length > 1000, `${doc} should be a full document`)
